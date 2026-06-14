@@ -1,0 +1,32 @@
+# Virtual environment - never commit this
+venv/
+env/
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Data files - too large for GitHub
+data/passages.jsonl
+data/passages_augmented.jsonl
+data/passages_with_wiki.jsonl
+data/triplets.jsonl
+data/wiki_passages.jsonl
+data/qa_test_results.json
+
+# Logs
+*.log
+extraction_log.txt
+
+# Mac system files
+.DS_Store
+
+# VS Code settings
+.vscode/
+
+# Neo4j local data
+*.dump

@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KG·QA — Geopolitical Treaties</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #f5f5f3;
+      --surface:   #ffffff;
+      --card:      #fafaf9;
+      --border:    #e8e8e4;
+      --border2:   #d4d4ce;
+      --accent:    #1a1a2e;
+      --blue:      #2547d0;
+      --blue-light:#eff3ff;
+      --green:     #166534;
+      --green-bg:  #f0fdf4;
+      --amber:     #92400e;
+      --amber-bg:  #fffbeb;
+      --text:      #1a1a1a;
+      --text2:     #404040;
+      --muted:     #737373;
+      --dim:       #a3a3a3;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+      --shadow:    0 1px 4px rgba(0,0,0,0.08),0 2px 8px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.04);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+    #app{
+      display:grid;
+      grid-template-rows:52px 1fr;
+      grid-template-columns:220px 1fr 200px;
+      height:100vh;
+    }
+
+    /* ── Topbar ── */
+    #topbar{
+      grid-column:1/-1;
+      display:flex;align-items:center;
+      background:var(--accent);
+      border-bottom:1px solid #2d2d4a;
+    }
+    .topbar-brand{display:flex;align-items:center;gap:10px;padding:0 20px;border-right:1px solid #2d2d4a;height:100%}
+    .brand-mark{width:26px;height:26px;background:var(--blue);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+    .brand-name{font-family:'DM Serif Display',serif;font-size:16px;color:#fff;letter-spacing:-0.2px}
+    .brand-name span{color:#6b8ef5}
+    .topbar-nav{display:flex;align-items:center;height:100%;padding:0 16px;gap:4px}
+    .nav-item{font-size:11.5px;color:#94a3b8;padding:4px 10px;border-radius:4px;font-weight:500}
+    .nav-item.active{color:#fff;background:rgba(255,255,255,0.08)}
+    .nav-divider{width:1px;height:14px;background:#2d2d4a;margin:0 6px}
+    .topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 16px}
+    .status-chip{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:3px;font-size:10.5px;font-family:'DM Mono',monospace;font-weight:500;border:1px solid}
+    .status-chip.connected{background:rgba(22,101,52,0.2);color:#4ade80;border-color:rgba(74,222,128,0.2)}
+    .status-chip.model{background:rgba(37,71,208,0.2);color:#93b4fb;border-color:rgba(147,180,251,0.2)}
+    .status-chip .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+    .status-chip.connected .dot{animation:blink 2s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+    /* ── Left panel ── */
+    #left-panel{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+    .panel-block{padding:14px 16px;border-bottom:1px solid var(--border)}
+    .block-label{font-size:9px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+    .stat-box{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:8px 10px;transition:border-color 0.15s}
+    .stat-box:hover{border-color:var(--border2)}
+    .stat-num{font-family:'DM Serif Display',serif;font-size:22px;color:var(--blue);line-height:1;letter-spacing:-0.5px}
+    .stat-name{font-size:9.5px;color:var(--muted);margin-top:2px;font-weight:500;letter-spacing:0.3px}
+    .tag-cloud{display:flex;flex-wrap:wrap;gap:3px}
+    .tag{font-family:'DM Mono',monospace;font-size:8.5px;padding:2px 6px;border-radius:2px;background:var(--blue-light);color:var(--blue);border:1px solid rgba(37,71,208,0.12);font-weight:500;transition:all 0.15s}
+    .tag:hover{background:#dde6ff}
+    .pipeline{display:flex;flex-direction:column;gap:0}
+    .pipe-step{display:flex;align-items:flex-start;gap:8px;padding:4px 0}
+    .pipe-num{width:17px;height:17px;border-radius:50%;background:var(--blue-light);color:var(--blue);font-family:'DM Mono',monospace;font-size:8px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+    .pipe-text{font-size:11.5px;color:var(--text2);line-height:1.4}
+    .pipe-connector{width:1px;height:6px;background:var(--border2);margin-left:8px}
+
+    /* ── Chat panel (dominant) ── */
+    #chat-panel{display:flex;flex-direction:column;height:calc(100vh - 52px);border-right:1px solid var(--border);background:var(--bg)}
+    .chat-topbar{padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .chat-title{font-family:'DM Serif Display',serif;font-size:15px;color:var(--text);letter-spacing:-0.2px}
+    .chat-sub{font-size:11px;color:var(--muted);margin-top:1px}
+    #messages{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+    #messages::-webkit-scrollbar{width:3px}
+    #messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+    /* Empty state */
+    .empty-state{margin:auto;text-align:center;max-width:380px}
+    .empty-icon{width:50px;height:50px;background:var(--blue-light);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 14px;border:1px solid rgba(37,71,208,0.1)}
+    .empty-state h2{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);margin-bottom:8px;letter-spacing:-0.3px}
+    .empty-state p{font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:18px}
+    .flow-row{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+    .flow-pill{font-size:10px;font-family:'DM Mono',monospace;padding:4px 10px;background:var(--surface);border:1px solid var(--border);border-radius:2px;color:var(--blue);font-weight:500;box-shadow:var(--shadow-sm)}
+    .flow-arr{color:var(--dim);font-size:11px}
+
+    /* Messages */
+    .msg-row{display:flex;flex-direction:column;gap:4px}
+    .msg-row.user{align-items:flex-end}
+    .msg-row.bot{align-items:flex-start}
+    .msg-who{font-size:9.5px;font-family:'DM Mono',monospace;color:var(--dim);padding:0 4px;font-weight:500;letter-spacing:0.5px}
+    .bubble{max-width:75%;padding:12px 16px;border-radius:6px;font-size:13.5px;line-height:1.65}
+    .msg-row.user .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:2px;box-shadow:var(--shadow)}
+    .msg-row.bot .bubble{background:var(--surface);color:var(--text);border:1px solid var(--border);border-bottom-left-radius:2px;box-shadow:var(--shadow)}
+
+    /* Rich HTML in bot bubble */
+    .bubble h3{font-family:'DM Serif Display',serif;font-size:15px;color:var(--blue);margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--border);letter-spacing:-0.2px}
+    .bubble p{margin-bottom:7px;font-size:13px;line-height:1.65;color:var(--text2)}
+    .bubble ul{margin:7px 0 7px 16px}
+    .bubble li{font-size:13px;line-height:1.65;margin-bottom:3px;color:var(--text2)}
+    .bubble strong{color:var(--text);font-weight:600}
+    .bubble .note{margin-top:10px;padding:7px 11px;background:var(--blue-light);border-left:2px solid var(--blue);border-radius:2px;font-size:11.5px;color:var(--muted);line-height:1.55}
+
+    /* Cypher in chat */
+    .cypher-wrap{max-width:75%;background:#f8f9ff;border:1px solid #dde4ff;border-left:3px solid var(--blue);border-radius:4px;padding:9px 13px;box-shadow:var(--shadow-sm)}
+    .cypher-label{font-size:8.5px;font-family:'DM Mono',monospace;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+    .cypher-code{font-family:'DM Mono',monospace;font-size:10.5px;color:#1e40af;line-height:1.6;word-break:break-all}
+
+    /* Typing */
+    .typing-bub{background:var(--surface);border:1px solid var(--border);border-radius:6px;border-bottom-left-radius:2px;padding:12px 15px;display:flex;gap:5px;align-items:center;box-shadow:var(--shadow)}
+    .typing-dot{width:6px;height:6px;background:var(--blue);border-radius:50%;animation:tdot 1.3s infinite;opacity:0.4}
+    .typing-dot:nth-child(2){animation-delay:0.18s}
+    .typing-dot:nth-child(3){animation-delay:0.36s}
+    @keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:0.3}30%{transform:translateY(-5px);opacity:1}}
+
+    /* Input */
+    #input-bar{padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;gap:8px;align-items:center}
+    #q-input{flex:1;background:var(--card);border:1px solid var(--border2);border-radius:4px;padding:10px 14px;color:var(--text);font-size:13.5px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.15s,box-shadow 0.15s}
+    #q-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,71,208,0.08);background:var(--surface)}
+    #q-input::placeholder{color:var(--dim)}
+    #send-btn{background:var(--blue);color:#fff;border:none;border-radius:4px;padding:10px 20px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.15s;white-space:nowrap;letter-spacing:0.2px}
+    #send-btn:hover:not(:disabled){background:#1a38b8;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,71,208,0.3)}
+    #send-btn:active:not(:disabled){transform:translateY(0)}
+    #send-btn:disabled{background:var(--dim);cursor:not-allowed}
+
+    /* ── Right panel (narrow insights) ── */
+    #right-panel{background:var(--surface);display:flex;flex-direction:column;overflow:hidden;border-left:1px solid var(--border)}
+    .right-topbar{padding:10px 14px;background:var(--card);border-bottom:1px solid var(--border)}
+    .right-title{font-family:'DM Serif Display',serif;font-size:13px;color:var(--text);letter-spacing:-0.2px}
+    .right-sub{font-size:10px;color:var(--muted);margin-top:1px}
+
+    #insight-area{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+    #insight-area::-webkit-scrollbar{width:3px}
+    #insight-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+    /* Insight empty */
+    .ins-empty{margin:auto;text-align:center;padding:20px 12px}
+    .ins-empty-icon{font-size:24px;margin-bottom:10px;display:block;opacity:0.4}
+    .ins-empty p{font-size:11px;color:var(--dim);line-height:1.6}
+
+    /* Insight cards */
+    .ins-card{background:var(--card);border:1px solid var(--border);border-radius:5px;overflow:hidden}
+    .ins-card-head{padding:7px 10px;background:var(--surface);border-bottom:1px solid var(--border);font-size:8.5px;font-family:'DM Mono',monospace;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+    .ins-card-body{padding:10px}
+    .ins-badge{font-size:8px;font-family:'DM Mono',monospace;padding:1px 5px;border-radius:2px;background:var(--blue-light);color:var(--blue)}
+
+    /* Metric row */
+    .metric-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)}
+    .metric-row:last-child{border-bottom:none}
+    .metric-label{font-size:10.5px;color:var(--muted)}
+    .metric-val{font-family:'DM Mono',monospace;font-size:11px;color:var(--text);font-weight:500}
+    .metric-val.blue{color:var(--blue)}
+    .metric-val.green{color:var(--green)}
+
+    /* Fact triplets */
+    .triplet{display:flex;flex-direction:column;gap:2px;padding:5px 0;border-bottom:1px solid var(--border)}
+    .triplet:last-child{border-bottom:none}
+    .triplet-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+    .triplet-ent{font-size:10px;color:var(--text);font-weight:500;background:var(--bg);border:1px solid var(--border);border-radius:2px;padding:1px 5px}
+    .triplet-rel{font-family:'DM Mono',monospace;font-size:8px;color:var(--blue);background:var(--blue-light);padding:1px 5px;border-radius:2px;font-weight:500}
+    .triplet-arrow{font-size:9px;color:var(--dim)}
+
+    /* Cypher detail */
+    .ins-cypher{font-family:'DM Mono',monospace;font-size:10px;color:#1e40af;line-height:1.6;background:#f0f4ff;border-radius:3px;padding:8px;word-break:break-all}
+
+    /* Status bar */
+    .status-bar{padding:8px 12px;border-top:1px solid var(--border);background:var(--card);display:flex;flex-direction:column;gap:3px}
+    .status-row{display:flex;justify-content:space-between;align-items:center}
+    .status-key{font-size:9px;color:var(--dim);font-family:'DM Mono',monospace}
+    .status-val{font-size:9px;color:var(--text2);font-family:'DM Mono',monospace;font-weight:500}
+
+    /* Hop badges */
+    .hop-badge{font-size:8.5px;font-family:'DM Mono',monospace;font-weight:600;padding:1px 6px;border-radius:2px;border:1px solid;flex-shrink:0}
+    .hop-1{background:var(--green-bg);color:var(--green);border-color:rgba(22,101,52,0.2)}
+    .hop-2{background:var(--amber-bg);color:var(--amber);border-color:rgba(146,64,14,0.2)}
+
+    *{scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Topbar -->
+  <div id="topbar">
+    <div class="topbar-brand">
+      <div class="brand-mark">🌏</div>
+      <span class="brand-name">KG<span>·</span>QA</span>
+    </div>
+    <div class="topbar-nav">
+      <span class="nav-item active">Treaties</span>
+      <div class="nav-divider"></div>
+      <span class="nav-item">Indian Bilateral Agreements</span>
+    </div>
+    <div class="topbar-right">
+      <div class="status-chip model"><div class="dot"></div>llama-3.1-8b</div>
+      <div class="status-chip connected" id="api-chip"><div class="dot"></div>Connecting…</div>
+    </div>
+  </div>
+
+  <!-- Left panel -->
+  <div id="left-panel">
+    <div class="panel-block">
+      <div class="block-label">Graph Statistics</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-num" id="s-nodes">—</div><div class="stat-name">Entities</div></div>
+        <div class="stat-box"><div class="stat-num" id="s-rels">—</div><div class="stat-name">Relations</div></div>
+        <div class="stat-box"><div class="stat-num" id="s-passages">—</div><div class="stat-name">Passages</div></div>
+        <div class="stat-box"><div class="stat-num" id="s-treaties">—</div><div class="stat-name">Treaties</div></div>
+      </div>
+    </div>
+    <div class="panel-block">
+      <div class="block-label">Relation Types</div>
+      <div class="tag-cloud">
+        <span class="tag">SIGNED</span><span class="tag">ALLIED_WITH</span>
+        <span class="tag">MEMBER_OF</span><span class="tag">COVERS</span>
+        <span class="tag">ESTABLISHES</span><span class="tag">REPRESENTS</span>
+        <span class="tag">PART_OF</span><span class="tag">GOVERNS</span>
+        <span class="tag">SIGNED_IN</span><span class="tag">IMPLEMENTS</span>
+        <span class="tag">VALID_FOR</span><span class="tag">LOCATED_IN</span>
+        <span class="tag">SIGNED_BY</span><span class="tag">FOUNDED_IN</span>
+      </div>
+    </div>
+    <div class="panel-block" style="flex:1">
+      <div class="block-label">Pipeline</div>
+      <div class="pipeline">
+        <div class="pipe-step"><div class="pipe-num">01</div><div class="pipe-text">Natural Language Question</div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-num">02</div><div class="pipe-text">NL → Cypher via LLM</div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-num">03</div><div class="pipe-text">Graph Query on Neo4j</div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-num">04</div><div class="pipe-text">Answer Synthesis via LLM</div></div>
+      </div>
+    </div>
+    <div class="panel-block">
+      <div class="block-label">Quick Questions</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <button onclick="setQ('Which countries signed agreements with India?')" style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:6px 8px;font-size:11px;color:var(--text2);cursor:pointer;text-align:left;transition:all 0.15s;font-family:'DM Sans',sans-serif" onmouseover="this.style.borderColor='rgba(37,71,208,0.3)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'"><span class="hop-badge hop-1">1</span>Countries allied with India?</button>
+        <button onclick="setQ('What agreements were signed in 2025?')" style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:6px 8px;font-size:11px;color:var(--text2);cursor:pointer;text-align:left;transition:all 0.15s;font-family:'DM Sans',sans-serif" onmouseover="this.style.borderColor='rgba(37,71,208,0.3)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'"><span class="hop-badge hop-1">1</span>SAARC members?</button>
+        <button onclick="setQ('Who signed the Simla Agreement?')" style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:6px 8px;font-size:11px;color:var(--text2);cursor:pointer;text-align:left;transition:all 0.15s;font-family:'DM Sans',sans-serif" onmouseover="this.style.borderColor='rgba(37,71,208,0.3)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'"><span class="hop-badge hop-1">1</span>Agreements in 2025?</button>
+        <button onclick="setQ('Which countries are members of SAARC?')" style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:6px 8px;font-size:11px;color:var(--text2);cursor:pointer;text-align:left;transition:all 0.15s;font-family:'DM Sans',sans-serif" onmouseover="this.style.borderColor='rgba(37,71,208,0.3)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'"><span class="hop-badge hop-1">1</span>Simla Agreement signatories?</button>
+        <button onclick="setQ('Which organizations implement agreements that India signed?')" style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:6px 8px;font-size:11px;color:var(--text2);cursor:pointer;text-align:left;transition:all 0.15s;font-family:'DM Sans',sans-serif" onmouseover="this.style.borderColor='rgba(37,71,208,0.3)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'"><span class="hop-badge hop-2">2</span>India-Sri Lanka MoU scope?</button>
+        <button onclick="setQ('What domains do agreements between India and Afghanistan cover?')" style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:6px 8px;font-size:11px;color:var(--text2);cursor:pointer;text-align:left;transition:all 0.15s;font-family:'DM Sans',sans-serif" onmouseover="this.style.borderColor='rgba(37,71,208,0.3)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'"><span class="hop-badge hop-2">2</span>Lalander Dam bodies?</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat panel (dominant) -->
+  <div id="chat-panel">
+    <div class="chat-topbar">
+      <div>
+        <div class="chat-title">Conversation</div>
+        <div class="chat-sub">Knowledge Graph · Neo4j · Groq LLM</div>
+      </div>
+      <div id="msg-count" style="font-size:10px;font-family:'DM Mono',monospace;color:var(--dim)">0 messages</div>
+    </div>
+
+    <div id="messages">
+      <div class="empty-state" id="empty">
+        <div class="empty-icon">🗺️</div>
+        <h2>Knowledge Graph QA</h2>
+        <p>Ask questions about India's 11 bilateral treaties. The system retrieves structured facts from Neo4j and synthesizes precise answers using an LLM.</p>
+        <div class="flow-row">
+          <span class="flow-pill">Question</span>
+          <span class="flow-arr">→</span>
+          <span class="flow-pill">Cypher</span>
+          <span class="flow-arr">→</span>
+          <span class="flow-pill">Neo4j</span>
+          <span class="flow-arr">→</span>
+          <span class="flow-pill">LLM</span>
+          <span class="flow-arr">→</span>
+          <span class="flow-pill">Answer</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="input-bar">
+      <input id="q-input" type="text"
+        placeholder="Ask about treaties, alliances, signatories, domains…"
+        onkeydown="if(event.key==='Enter') ask()"
+        autocomplete="off"/>
+      <button id="send-btn" onclick="ask()">Send →</button>
+    </div>
+  </div>
+
+  <!-- Right panel (narrow dynamic insights) -->
+  <div id="right-panel">
+    <div class="right-topbar">
+      <div class="right-title">Query Insights</div>
+      <div class="right-sub">Live result analysis</div>
+    </div>
+
+    <div id="insight-area">
+      <div class="ins-empty" id="ins-empty">
+        <span class="ins-empty-icon">⬡</span>
+        <p>Dynamic insights will appear here after each query — showing Cypher used, graph facts retrieved, and query metrics.</p>
+      </div>
+    </div>
+
+    <div class="status-bar" id="status-bar" style="display:none">
+      <div class="status-row"><span class="status-key">facts</span><span class="status-val" id="st-facts">—</span></div>
+      <div class="status-row"><span class="status-key">cypher</span><span class="status-val" id="st-cypher">—</span></div>
+      <div class="status-row"><span class="status-key">status</span><span class="status-val" id="st-status" style="color:var(--green)">—</span></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API = "http://localhost:8000";
+  let msgCount = 0;
+
+  async function init() {
+    try {
+      const r = await fetch(`${API}/health`);
+      const d = await r.json();
+      if (d.status === "ok") {
+        const c = document.getElementById("api-chip");
+        c.innerHTML = '<div class="dot"></div>API Connected';
+      }
+    } catch {
+      const c = document.getElementById("api-chip");
+      c.innerHTML = '<div class="dot"></div>Offline';
+      c.style.cssText += ";background:rgba(153,27,27,0.2);color:#fca5a5;border-color:rgba(252,165,165,0.2)";
+    }
+    try {
+      const r = await fetch(`${API}/graph/stats`);
+      const d = await r.json();
+      document.getElementById("s-nodes").textContent    = d.nodes        || "—";
+      document.getElementById("s-rels").textContent     = d.relationships || "—";
+      document.getElementById("s-passages").textContent = d.passages      || "—";  // ← add
+      document.getElementById("s-treaties").textContent = d.treaties      || "—";  // ← add
+    } catch {}
+  }
+
+  function setQ(q) {
+    document.getElementById("q-input").value = q;
+    document.getElementById("q-input").focus();
+  }
+
+  function esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function removeEmpty() {
+    const e = document.getElementById("empty");
+    if (e) e.remove();
+  }
+
+  function addMsg(role, content, isHtml) {
+    removeEmpty();
+    const box = document.getElementById("messages");
+    const row = document.createElement("div");
+    row.className = `msg-row ${role}`;
+    const who = document.createElement("div");
+    who.className = "msg-who";
+    who.textContent = role === "user" ? "YOU" : "KG·QA";
+    const bub = document.createElement("div");
+    bub.className = "bubble";
+    if (role === "bot" && isHtml) bub.innerHTML = content;
+    else bub.textContent = content;
+    row.appendChild(who);
+    row.appendChild(bub);
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+    msgCount += (role === "user" ? 1 : 0);
+    document.getElementById("msg-count").textContent = `${msgCount} question${msgCount !== 1 ? 's' : ''}`;
+  }
+
+  function addCypher(cypher) {
+    const box = document.getElementById("messages");
+    const wrap = document.createElement("div");
+    wrap.className = "cypher-wrap";
+    wrap.innerHTML = `<div class="cypher-label">⬡ Cypher Query</div><div class="cypher-code">${esc(cypher)}</div>`;
+    box.appendChild(wrap);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function showTyping() {
+    removeEmpty();
+    const box = document.getElementById("messages");
+    const row = document.createElement("div");
+    row.className = "msg-row bot"; row.id = "typing";
+    row.innerHTML = `<div class="msg-who">KG·QA</div><div class="typing-bub"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById("typing");
+    if (t) t.remove();
+  }
+
+  function updateInsights(data) {
+    const area = document.getElementById("insight-area");
+    const empty = document.getElementById("ins-empty");
+    if (empty) empty.remove();
+    area.innerHTML = "";
+
+    // Metrics card
+    const facts = data.facts || [];
+    const cypherLen = data.cypher ? data.cypher.length : 0;
+    const relType = data.cypher ? (data.cypher.match(/type:'([^']+)'/) || [])[1] || "—" : "—";
+
+    const metCard = document.createElement("div");
+    metCard.className = "ins-card";
+    metCard.innerHTML = `
+      <div class="ins-card-head"><span>Query Metrics</span><span class="ins-badge">live</span></div>
+      <div class="ins-card-body">
+        <div class="metric-row"><span class="metric-label">Facts retrieved</span><span class="metric-val blue">${facts.length}</span></div>
+        <div class="metric-row"><span class="metric-label">Relation used</span><span class="metric-val">${relType}</span></div>
+        <div class="metric-row"><span class="metric-label">Cypher length</span><span class="metric-val">${cypherLen} chars</span></div>
+        <div class="metric-row"><span class="metric-label">Status</span><span class="metric-val green">${facts.length > 0 ? 'Found' : 'No match'}</span></div>
+      </div>`;
+    area.appendChild(metCard);
+
+    // Cypher card
+    const cypCard = document.createElement("div");
+    cypCard.className = "ins-card";
+    cypCard.innerHTML = `
+      <div class="ins-card-head"><span>Cypher Query</span></div>
+      <div class="ins-card-body"><div class="ins-cypher">${esc(data.cypher)}</div></div>`;
+    area.appendChild(cypCard);
+
+    // Facts card
+    if (facts.length > 0) {
+      const factsCard = document.createElement("div");
+      factsCard.className = "ins-card";
+      const keys = Object.keys(facts[0]);
+      let body = '';
+
+      facts.slice(0, 8).forEach(f => {
+        const vals = Object.values(f);
+        if (vals.length >= 2) {
+          body += `<div class="triplet"><div class="triplet-row">
+            <span class="triplet-ent">${esc(vals[0])}</span>
+            <span class="triplet-arrow">→</span>
+            <span class="triplet-rel">${relType}</span>
+            <span class="triplet-arrow">→</span>
+            <span class="triplet-ent">${esc(vals[vals.length-1])}</span>
+          </div></div>`;
+        } else {
+          body += `<div class="triplet"><div class="triplet-row"><span class="triplet-ent">${esc(vals[0])}</span></div></div>`;
+        }
+      });
+
+      if (facts.length > 8) {
+        body += `<div style="font-size:9.5px;color:var(--dim);text-align:center;padding:6px 0;font-family:'DM Mono',monospace">+ ${facts.length - 8} more</div>`;
+      }
+
+      factsCard.innerHTML = `
+        <div class="ins-card-head"><span>Graph Facts</span><span class="ins-badge">${facts.length} records</span></div>
+        <div class="ins-card-body">${body}</div>`;
+      area.appendChild(factsCard);
+    }
+
+    // Update status bar
+    const sb = document.getElementById("status-bar");
+    sb.style.display = "flex";
+    document.getElementById("st-facts").textContent = `${facts.length} record${facts.length !== 1 ? 's' : ''}`;
+    document.getElementById("st-cypher").textContent = `${cypherLen}c`;
+    document.getElementById("st-status").textContent = facts.length > 0 ? "ok" : "no match";
+    document.getElementById("st-status").style.color = facts.length > 0 ? "var(--green)" : "var(--amber)";
+
+    area.scrollTop = 0;
+  }
+
+  async function ask() {
+    const inp = document.getElementById("q-input");
+    const btn = document.getElementById("send-btn");
+    const q   = inp.value.trim();
+    if (!q) return;
+
+    addMsg("user", q, false);
+    inp.value = "";
+    btn.disabled = true;
+    showTyping();
+
+    try {
+      const r = await fetch(`${API}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q })
+      });
+      const d = await r.json();
+      removeTyping();
+      addMsg("bot", d.answer, true);
+      addCypher(d.cypher);
+      updateInsights(d);
+    } catch {
+      removeTyping();
+      addMsg("bot", "⚠️ Cannot reach the API. Make sure the backend is running on port 8000.", false);
+    }
+
+    btn.disabled = false;
+    inp.focus();
+  }
+
+  init();
+</script>
+</body>
+</html>

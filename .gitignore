@@ -1,0 +1,27 @@
+# Virtual environment
+venv/
+env/
+
+# API Keys - never commit
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Data files - too large
+data/passages.jsonl
+data/passages_augmented.jsonl
+data/passages_with_wiki.jsonl
+data/triplets.jsonl
+data/wiki_passages.jsonl
+data/qa_test_results.json
+data/extraction_log.txt
+
+# Mac system
+.DS_Store
+
+# VS Code
+.vscode/
